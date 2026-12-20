@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#FFC900">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>Loka du Jour</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Space Grotesk -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-yellow: #FFC900;
+            --bg-coral: #FF9088;
+            --card-lilac: #C4B5FD;
+            --box-white: #FFFFFF;
+            --btn-indigo: #4F46E5;
+            --ink: #111111;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-yellow) 0%, var(--bg-yellow) 48%, var(--bg-coral) 100%);
+            color: var(--ink);
+            font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Neo-Brutalist thick border & hard offset shadow */
+        .neo-border {
+            border: 3px solid var(--ink);
+        }
+
+        .neo-shadow {
+            box-shadow: 5px 5px 0px var(--ink);
+        }
+
+        .neo-shadow-sm {
+            box-shadow: 3px 3px 0px var(--ink);
+        }
+
+        .neo-btn {
+            border: 3px solid var(--ink);
+            box-shadow: 4px 4px 0px var(--ink);
+            transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
+        }
+
+        .neo-btn:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px var(--ink);
+        }
+
+        .neo-input {
+            border: 3px solid var(--ink);
+            box-shadow: 3px 3px 0px var(--ink);
+            transition: box-shadow 0.15s ease, transform 0.15s ease;
+        }
+
+        .neo-input:focus {
+            outline: none;
+            transform: translate(-1px, -1px);
+            box-shadow: 4px 4px 0px var(--ink);
+        }
+
+        /* Pop reveal animation for suggested dish */
+        @keyframes popReveal {
+            0% {
+                opacity: 0;
+                transform: scale(0.92) translateY(8px);
+            }
+            65% {
+                transform: scale(1.03) translateY(-2px);
+            }
+            100% {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .animate-pop {
+            animation: popReveal 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* Clean custom scrollbar */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center px-4 py-8">
+
+    <!-- Mobile App Card (Lilac / Lavender inspired by reference) -->
+    <main class="w-full max-w-[380px] bg-[#C4B5FD] neo-border neo-shadow rounded-[2rem] p-5 flex flex-col gap-5 relative">
+
+        <!-- Top Bar: Yellow Decorative Dots + Hamburger Menu Button -->
+        <header class="flex items-center justify-between pt-0.5">
+            <!-- 4 overlapping/grouped yellow dots like the reference -->
+            <div class="flex items-center -space-x-1.5" aria-hidden="true">
+                <span class="w-5 h-5 rounded-full bg-[#FFC900] border-[2.5px] border-[#111111]"></span>
+                <span class="w-5 h-5 rounded-full bg-[#FFC900] border-[2.5px] border-[#111111]"></span>
+                <span class="w-5 h-5 rounded-full bg-[#FFC900] border-[2.5px] border-[#111111]"></span>
+                <span class="w-5 h-5 rounded-full bg-[#FFC900] border-[2.5px] border-[#111111]"></span>
+            </div>
+
+            <!-- Hamburger Menu / Manage Dishes Toggle -->
+            <button id="btn-menu" type="button" aria-label="Gérer les plats" aria-expanded="false"
+                class="neo-btn bg-[#FFFFFF] hover:bg-[#FFC900] w-11 h-11 rounded-xl flex items-center justify-center cursor-pointer">
+                <svg id="icon-hamburger" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-[#111111]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                    <line x1="4" y1="7" x2="20" y2="7"/>
+                    <line x1="4" y1="12" x2="20" y2="12"/>
+                    <line x1="4" y1="17" x2="20" y2="17"/>
+                </svg>
+                <svg id="icon-close" xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-[#111111] hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                    <line x1="6" y1="18" x2="18" y2="6"/>
+                </svg>
+            </button>
+        </header>
+
+        <!-- App Title -->
+        <div class="text-center -mt-1">
+            <h1 class="text-3xl font-bold tracking-tight text-[#111111]">
+                Ino ny loka piso kely?
+            </h1>
+        
+        </div>
+
+        <!-- VIEW 1: Suggestion Card (Pure White Rounded Box like reference) -->
+        <section id="view-suggest" class="flex flex-col gap-5">
+            <div class="bg-[#FFFFFF] neo-border neo-shadow rounded-[1.75rem] px-5 py-8 min-h-[210px] flex flex-col items-center justify-center text-center gap-4">
+                <!-- Cute flat-cartoon bowl SVG inspired by reference illustration -->
+                <div class="w-20 h-16 flex items-center justify-center">
+                    <svg viewBox="0 0 120 96" class="w-full h-full" xmlns="http://www.w3.org/2000/svg">
+                        <!-- Puff of rice/food in coral-red -->
+                        <path d="M26 48 C22 32, 34 22, 46 25 C50 12, 70 12, 74 25 C86 22, 98 32, 94 48 Z"
+                              fill="#F04E2A" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>
+                        <!-- Bowl base in mustard yellow -->
+                        <polygon points="18,46 102,46 90,86 30,86"
+                                 fill="#FFC900" stroke="#111111" stroke-width="5" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+
+                <!-- Suggested Dish Name -->
+                <h2 id="suggested-dish" class="text-2xl font-bold leading-tight text-[#111111] break-words">
+                    —
+                </h2>
+            </div>
+
+            <!-- Main Electric Indigo Button -->
+            <button id="btn-suggest" type="button"
+                class="neo-btn w-full bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] text-base font-bold py-4 px-6 rounded-2xl flex items-center justify-center gap-2.5 cursor-pointer tracking-wide">
+                <span>Suggérer un plat</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 18h1.4c1.3 0 2.5-.6 3.3-1.7l6.1-8.6c.7-1.1 2-1.7 3.3-1.7H22"/>
+                    <path d="m18 2 4 4-4 4"/>
+                    <path d="M2 6h1.9c1.5 0 2.9.9 3.6 2.2"/>
+                    <path d="M22 18h-5.9c-1.3 0-2.6-.7-3.3-1.8l-.5-.8"/>
+                    <path d="m18 14 4 4-4 4"/>
+                </svg>
+            </button>
+        </section>
+
+        <!-- VIEW 2: Add & Manage Dishes Panel (Toggled by Hamburger Icon) -->
+        <section id="view-manage" class="hidden flex-col gap-4 bg-[#FFFFFF] neo-border neo-shadow rounded-[1.75rem] p-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-base font-bold text-[#111111]">Mes plats</h2>
+                <span id="dish-count-badge" class="bg-[#FFC900] neo-border rounded-full px-2.5 py-0.5 text-xs font-bold text-[#111111]">
+                    0
+                </span>
+            </div>
+
+            <!-- Quick Add Form -->
+            <form id="add-form" class="flex items-center gap-2">
+                <input id="dish-input" type="text" maxlength="55" placeholder="Ajouter un loka..."
+                    class="neo-input flex-1 bg-[#FFFFFF] rounded-xl px-3.5 py-2.5 text-sm font-semibold text-[#111111] placeholder-[#111111]/45 min-w-0">
+                <button type="submit" aria-label="Ajouter"
+                    class="neo-btn bg-[#4F46E5] hover:bg-[#4338CA] text-[#FFFFFF] text-sm font-bold px-4 py-2.5 rounded-xl shrink-0 cursor-pointer">
+                    + Ajouter
+                </button>
+            </form>
+
+            <!-- Scrollable Dish List -->
+            <ul id="dish-list" class="space-y-2.5 max-h-56 overflow-y-auto no-scrollbar pt-1">
+                <!-- Populated via JavaScript -->
+            </ul>
+        </section>
+
+        <!-- Compact Toast Notification -->
+        <div id="toast" class="hidden self-center bg-[#111111] text-[#FFC900] text-xs font-bold px-4 py-1.5 rounded-full">
+        </div>
+    </main>
+
+    <script>
+        const STORAGE_KEY = 'loka_du_jour_plats';
+        const PREVIOUS_DEFAULT_DISHES = [
+            'Romazava',
+            'Ravitoto sy henakisoa',
+            'Henomby ritra',
+            'Akoho sy voanio',
+            'Trondro gasy',
+            'Tsaramaso sy henakisoa',
+            'lasopy legume'
+            
+        ];
+
+        // Remove the sample dishes saved by earlier versions while keeping user-added dishes.
+        function loadDishes() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return [];
+
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) {
+                    const userDishes = parsed.filter(
+                        dish => !PREVIOUS_DEFAULT_DISHES.includes(dish)
+                    );
+                    if (userDishes.length !== parsed.length) {
+                        localStorage.setItem(STORAGE_KEY, JSON.stringify(userDishes));
+                    }
+                    return userDishes;
+                }
+            } catch (e) {
+                // Fall back to an empty list if stored data is unavailable or invalid.
+            }
+            return [];
+        }
+
+        function saveDishes(list) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+            } catch (e) {
+                // Ignore storage quota errors
+            }
+        }
+
+        let dishes = loadDishes();
+        let lastDish = null;
+        let isMenuOpen = false;
+
+        // DOM Elements
+        const suggestedDishEl = document.getElementById('suggested-dish');
+        const btnSuggest = document.getElementById('btn-suggest');
+        const btnMenu = document.getElementById('btn-menu');
+        const iconHamburger = document.getElementById('icon-hamburger');
+        const iconClose = document.getElementById('icon-close');
+        const viewSuggest = document.getElementById('view-suggest');
+        const viewManage = document.getElementById('view-manage');
+        const addForm = document.getElementById('add-form');
+        const dishInput = document.getElementById('dish-input');
+        const dishCountBadge = document.getElementById('dish-count-badge');
+        const dishListEl = document.getElementById('dish-list');
+        const toastEl = document.getElementById('toast');
+
+        let toastTimeout;
+        function showToast(message) {
+            toastEl.textContent = message;
+            toastEl.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toastEl.classList.add('hidden');
+            }, 2000);
+        }
+
+        // Toggle between Suggestion view and Manage Dishes view
+        function toggleMenu() {
+            isMenuOpen = !isMenuOpen;
+            btnMenu.setAttribute('aria-expanded', String(isMenuOpen));
+            iconHamburger.classList.toggle('hidden', isMenuOpen);
+            iconClose.classList.toggle('hidden', !isMenuOpen);
+            viewSuggest.classList.toggle('hidden', isMenuOpen);
+            viewManage.classList.toggle('hidden', !isMenuOpen);
+            viewManage.classList.toggle('flex', isMenuOpen);
+            if (isMenuOpen) {
+                dishInput.focus();
+            }
+        }
+
+        // Feature 1: Suggest a random dish (never the same twice in a row if > 1 dish)
+        function suggestDish() {
+            if (dishes.length === 0) {
+                suggestedDishEl.textContent = 'Ajoute un plat via le menu';
+                return;
+            }
+
+            let nextDish;
+            if (dishes.length === 1) {
+                nextDish = dishes[0];
+            } else {
+                const candidates = dishes.filter(d => d !== lastDish);
+                nextDish = candidates[Math.floor(Math.random() * candidates.length)];
+            }
+
+            lastDish = nextDish;
+
+            suggestedDishEl.classList.remove('animate-pop');
+            void suggestedDishEl.offsetWidth;
+            suggestedDishEl.textContent = nextDish;
+            suggestedDishEl.classList.add('animate-pop');
+        }
+
+        // Render saved dishes list
+        function renderList() {
+            dishCountBadge.textContent = String(dishes.length);
+            dishListEl.innerHTML = '';
+
+            if (dishes.length === 0) {
+                const empty = document.createElement('li');
+                empty.className = 'text-xs font-semibold text-center text-[#111111]/60 py-4';
+                empty.textContent = 'Aucun plat pour le moment.';
+                dishListEl.appendChild(empty);
+                return;
+            }
+
+            dishes.forEach((dish, index) => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between gap-2 bg-[#FFC900]/30 neo-border rounded-xl px-3.5 py-2 text-sm font-bold text-[#111111]';
+
+                const nameSpan = document.createElement('span');
+                nameSpan.className = 'truncate';
+                nameSpan.textContent = dish;
+
+                const delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.setAttribute('aria-label', `Supprimer ${dish}`);
+                delBtn.className = 'neo-btn bg-[#FF9088] hover:bg-[#F04E2A] hover:text-[#FFFFFF] text-[#111111] w-8 h-8 rounded-lg flex items-center justify-center shrink-0 cursor-pointer';
+                delBtn.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                        <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+                    </svg>
+                `;
+
+                delBtn.addEventListener('click', () => {
+                    dishes.splice(index, 1);
+                    saveDishes(dishes);
+                    renderList();
+                    showToast('Plat supprimé');
+                });
+
+                li.appendChild(nameSpan);
+                li.appendChild(delBtn);
+                dishListEl.appendChild(li);
+            });
+        }
+
+        // Feature 2: Add a new dish
+        addForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const value = dishInput.value.trim();
+            if (!value) return;
+
+            const alreadyExists = dishes.some(d => d.toLowerCase() === value.toLowerCase());
+            if (alreadyExists) {
+                showToast('Déjà dans ta liste !');
+                return;
+            }
+
+            dishes.unshift(value);
+            saveDishes(dishes);
+            dishInput.value = '';
+            renderList();
+            showToast('Plat ajouté !');
+        });
+
+        btnMenu.addEventListener('click', toggleMenu);
+        btnSuggest.addEventListener('click', suggestDish);
+
+        // Initial render
+        renderList();
+        suggestDish();
+    </script>
+</body>
+</html>

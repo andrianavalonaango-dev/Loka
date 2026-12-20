@@ -22,6 +22,7 @@ const toastEl = document.getElementById('toast');
 let user = null;
 let dishes = [];
 let lastDishId = null;
+let editingDishId = null;
 let isMenuOpen = false;
 let sessionVersion = 0;
 let toastTimeout;
@@ -79,11 +80,62 @@ function renderList() {
 
     dishes.forEach((dish) => {
         const li = document.createElement('li');
-        li.className = 'flex items-center justify-between gap-2 bg-[#FFC900]/30 neo-border rounded-xl px-3.5 py-2 text-sm font-bold text-[#111111]';
+        li.className = 'flex items-center justify-between gap-2 bg-[#FFC900]/30 neo-border rounded-xl px-3 py-2 text-sm font-bold text-[#111111]';
+
+        if (dish.id === editingDishId) {
+            const editForm = document.createElement('form');
+            editForm.className = 'flex w-full min-w-0 items-center gap-2';
+
+            const editInput = document.createElement('input');
+            editInput.type = 'text';
+            editInput.maxLength = 55;
+            editInput.required = true;
+            editInput.value = dish.name;
+            editInput.setAttribute('aria-label', `Modifier ${dish.name}`);
+            editInput.className = 'neo-input min-w-0 flex-1 rounded-lg bg-[#FFFFFF] px-2 py-1.5 text-sm font-semibold text-[#111111]';
+
+            const saveButton = document.createElement('button');
+            saveButton.type = 'submit';
+            saveButton.setAttribute('aria-label', 'Enregistrer la modification');
+            saveButton.className = 'neo-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#4F46E5] text-[#FFFFFF] cursor-pointer';
+            saveButton.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg>';
+
+            const cancelButton = document.createElement('button');
+            cancelButton.type = 'button';
+            cancelButton.setAttribute('aria-label', 'Annuler la modification');
+            cancelButton.className = 'neo-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFFFFF] text-[#111111] cursor-pointer';
+            cancelButton.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m6 6 12 12"/><path d="m18 6-12 12"/></svg>';
+
+            editForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                void updateDishName(dish.id, editInput.value);
+            });
+            cancelButton.addEventListener('click', () => {
+                editingDishId = null;
+                renderList();
+            });
+
+            editForm.append(editInput, saveButton, cancelButton);
+            li.appendChild(editForm);
+            dishListEl.appendChild(li);
+            requestAnimationFrame(() => editInput.focus());
+            return;
+        }
 
         const nameSpan = document.createElement('span');
-        nameSpan.className = 'truncate';
+        nameSpan.className = 'min-w-0 flex-1 truncate';
         nameSpan.textContent = dish.name;
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.setAttribute('aria-label', `Modifier ${dish.name}`);
+        editBtn.className = 'neo-btn flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFC900] text-[#111111] cursor-pointer disabled:opacity-50';
+        editBtn.disabled = dish.id.startsWith('pending-');
+        editBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>';
+        editBtn.addEventListener('click', () => {
+            editingDishId = dish.id;
+            renderList();
+        });
 
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
@@ -99,9 +151,52 @@ function renderList() {
             void deleteDish(dish.id);
         });
 
-        li.append(nameSpan, delBtn);
+        li.append(nameSpan, editBtn, delBtn);
         dishListEl.appendChild(li);
     });
+}
+
+async function updateDishName(dishId, value) {
+    const newName = value.trim();
+    const dish = dishes.find((item) => item.id === dishId);
+    if (!dish || !user) return;
+    if (!newName) {
+        showToast('Le nom du plat ne peut pas être vide.');
+        return;
+    }
+    if (dishes.some((item) => item.id !== dishId && item.name.toLocaleLowerCase() === newName.toLocaleLowerCase())) {
+        showToast('Ce plat existe déjà dans ta liste.');
+        return;
+    }
+
+    const previousName = dish.name;
+    const requestedUserId = user.id;
+    const requestedVersion = sessionVersion;
+    dish.name = newName;
+    editingDishId = null;
+    renderList();
+
+    try {
+        const { data, error } = await supabase
+            .from('dishes')
+            .update({ name: newName })
+            .eq('id', dishId)
+            .eq('user_id', requestedUserId)
+            .select('id')
+            .maybeSingle();
+
+        if (error) throw error;
+        if (!data) throw new Error('Le plat n’a pas été trouvé dans ton compte.');
+        if (requestedVersion === sessionVersion && user?.id === requestedUserId) {
+            showToast('Plat modifié !');
+        }
+    } catch (error) {
+        if (requestedVersion !== sessionVersion || user?.id !== requestedUserId) return;
+        const currentDish = dishes.find((item) => item.id === dishId);
+        if (currentDish) currentDish.name = previousName;
+        renderList();
+        showToast(`Impossible de modifier le plat : ${error.message}`);
+    }
 }
 
 async function refreshDishes(expectedVersion = sessionVersion) {
@@ -130,6 +225,7 @@ async function handleUser(nextUser) {
     const currentVersion = sessionVersion;
     isMenuOpen = false;
     lastDishId = null;
+    editingDishId = null;
     dishes = [];
     renderViews();
     renderList();

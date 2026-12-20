@@ -1,4 +1,4 @@
-const CACHE_NAME = 'loka-du-jour-v1';
+const CACHE_NAME = 'loka-du-jour-v3';
 const APP_SHELL = [
     '/',
     '/index.html',
